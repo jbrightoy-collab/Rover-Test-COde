@@ -7,6 +7,20 @@
 #include <dlib/image_processing/frontal_face_detector.h>
 #include <dlib/image_processing.h>
 
+
+//
+cmake_minimum_required(VERSION 3.10)
+project(GazeTracker)
+
+set(CMAKE_CXX_STANDARD 17)
+
+find_package(OpenCV REQUIRED)
+find_package(dlib REQUIRED)
+
+add_executable(gaze_tracker main.cpp)
+target_link_libraries(gaze_tracker ${OpenCV_LIBS} dlib::dlib)
+//
+
 cv::Point midpoint(const dlib::point& p1, const dlib::point& p2) {
     return cv::Point(static_cast<int>((p1.x() + p2.x()) / 2),
                      static_cast<int>((p1.y() + p2.y()) / 2));
