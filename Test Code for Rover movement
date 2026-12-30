@@ -1,0 +1,46 @@
+#include <ros/ros.h>
+#include <geometry_msgs/Twist.h>
+#include <sensor_msgs/LaserScan.h>
+#include <algorithm>
+#include <cmath>
+#include <string>
+
+class RoverGazeTeleop {
+public:
+    RoverGazeTeleop(ros::NodeHandle& nh) {
+        cmd_pub_ = nh.advertise<geometry_msgs::Twist>("/cmd_vel", 10);
+        scan_sub_ = nh.subscribe("/scan", 10, &RoverGazeTeleop::scanCb, this);
+        // Subscribe to whatever topic your eye-tracker publishes, e.g. std_msgs/String:
+        // gaze_sub_ = nh.subscribe("/gaze_command", 10, &RoverGazeTeleop::gazeCb, this);
+    }
+
+    void publishCommand(const std::string& cmd) {
+        geometry_msgs::Twist twist;
+        if (obstacle_close_ && cmd != "stop") {
+            cmd_pub_.publish(twist);
+            return;
+        }
+
+        if (cmd == "forward" || cmd == "up") {
+            twist.linear.x = 0.05;
+        } else if (cmd == "left") {
+            twist.angular.z = 0.35;
+        } else if (cmd == "right") {
+            twist.angular.z = -0.35;
+        }
+        cmd_pub_.publish(twist);
+    }
+
+private:
+    void scanCb(const sensor_msgs::LaserScan::ConstPtr& msg) {
+        float min_range = 10.0f;
+        for (float r : msg->ranges) {
+            if (std::isfinite(r)) min_range = std::min(min_range, r);
+        }
+        obstacle_close_ = (min_range < 0.5f);
+    }
+
+    ros::Publisher cmd_pub_;
+    ros::Subscriber scan_sub_;
+    bool obstacle_close_ = false;
+};
